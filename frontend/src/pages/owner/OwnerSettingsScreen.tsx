@@ -41,11 +41,15 @@ export function OwnerSettingsScreen({
   const [cutoffTime, setCutoffTime] = useState('12:00');
   const [weeklyOff, setWeeklyOff] = useState<number>(6);
   const [radiusM, setRadiusM] = useState('150');
+  const [latitude, setLatitude] = useState('');
+  const [longitude, setLongitude] = useState('');
 
   const [planPrices, setPlanPrices] = useState<Record<string, string>>({});
   const [staffName, setStaffName] = useState('');
   const [staffPhone, setStaffPhone] = useState('');
   const [staffRole, setStaffRole] = useState<RoleCode>('reception');
+  const [assignMemberId, setAssignMemberId] = useState('');
+  const [assignTrainerId, setAssignTrainerId] = useState('');
 
   const loadSettings = useCallback(async () => {
     setLoading(true);
@@ -59,6 +63,13 @@ export function OwnerSettingsScreen({
       setCutoffTime(data.gym.morning_cutoff_time.slice(0, 5));
       setWeeklyOff(data.gym.weekly_off_weekday ?? -1);
       setRadiusM(String(data.gym.checkin_radius_m));
+      setLatitude(data.gym.latitude != null ? String(data.gym.latitude) : '');
+      setLongitude(data.gym.longitude != null ? String(data.gym.longitude) : '');
+      const trainers = data.staff.filter((s) => s.roles.some((r) => r.code === 'trainer'));
+      if (!assignTrainerId && trainers[0]) setAssignTrainerId(trainers[0].id);
+      if (!assignMemberId && data.trainer_assignments[0]) {
+        setAssignMemberId(data.trainer_assignments[0].member_id);
+      }
       const priceMap: Record<string, string> = {};
       data.plans.forEach((p) => {
         priceMap[p.id] = String(Math.round(p.price_paise / 100));
@@ -88,6 +99,8 @@ export function OwnerSettingsScreen({
         weekly_off_weekday: weeklyOff >= 0 ? weeklyOff : null,
         clear_weekly_off: weeklyOff < 0,
         checkin_radius_m: Number(radiusM) || 150,
+        latitude: latitude.trim() ? Number(latitude) : undefined,
+        longitude: longitude.trim() ? Number(longitude) : undefined,
       });
       setSavingMsg(hinglish.common.saved);
       onGymUpdated();
@@ -240,6 +253,44 @@ export function OwnerSettingsScreen({
             </select>
           </div>
 
+          <div className="space-y-2 pt-2 border-t border-white/[0.08]">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-muted">
+                {hinglish.ownerSettings.locationSection}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.geolocation?.getCurrentPosition((pos) => {
+                    setLatitude(pos.coords.latitude.toFixed(6));
+                    setLongitude(pos.coords.longitude.toFixed(6));
+                  });
+                }}
+                className="text-xs font-semibold text-accent"
+              >
+                {hinglish.ownerSettings.useGpsBtn}
+              </button>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <input
+                type="number"
+                step="any"
+                placeholder="Latitude"
+                value={latitude}
+                onChange={(e) => setLatitude(e.target.value)}
+                className="w-full min-h-[48px] rounded-card bg-surface-2 border border-white/10 px-3 text-xs text-text"
+              />
+              <input
+                type="number"
+                step="any"
+                placeholder="Longitude"
+                value={longitude}
+                onChange={(e) => setLongitude(e.target.value)}
+                className="w-full min-h-[48px] rounded-card bg-surface-2 border border-white/10 px-3 text-xs text-text"
+              />
+            </div>
+          </div>
+
           <PrimaryButton type="submit">{hinglish.ownerSettings.saveGym}</PrimaryButton>
         </form>
       </Card>
@@ -381,6 +432,65 @@ export function OwnerSettingsScreen({
           </div>
           <PrimaryButton type="submit">{hinglish.ownerSettings.addStaffCta}</PrimaryButton>
         </form>
+      </Card>
+
+      {/* Trainer Assignment */}
+      <Card className="space-y-3">
+        <h2 className="text-sm font-bold text-text">{hinglish.ownerSettings.trainerAssignSection}</h2>
+        <div className="space-y-2.5">
+          <div>
+            <label className="block text-xs text-muted mb-1">
+              {hinglish.ownerSettings.selectMemberLabel}
+            </label>
+            <select
+              value={assignMemberId}
+              onChange={(e) => setAssignMemberId(e.target.value)}
+              className="w-full min-h-[48px] rounded-card bg-surface-2 border border-white/10 px-3 text-sm text-text"
+            >
+              {bundle.trainer_assignments.map((ta) => (
+                <option key={ta.member_id} value={ta.member_id}>
+                  #{ta.member_number} {ta.member_name}
+                  {ta.trainer_name ? ` (${ta.trainer_name})` : ''}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs text-muted mb-1">
+              {hinglish.ownerSettings.selectTrainerLabel}
+            </label>
+            <select
+              value={assignTrainerId}
+              onChange={(e) => setAssignTrainerId(e.target.value)}
+              className="w-full min-h-[48px] rounded-card bg-surface-2 border border-white/10 px-3 text-sm text-text"
+            >
+              {bundle.staff
+                .filter((s) => s.roles.some((r) => r.code === 'trainer'))
+                .map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.full_name}
+                  </option>
+                ))}
+            </select>
+          </div>
+          <SecondaryButton
+            type="button"
+            disabled={!assignMemberId || !assignTrainerId}
+            onClick={async () => {
+              setError(null);
+              try {
+                await api.assignTrainer(assignTrainerId, assignMemberId);
+                setSavingMsg(hinglish.common.saved);
+                await loadSettings();
+              } catch (err) {
+                setError(err instanceof ApiError ? err.message : hinglish.common.errorDefault);
+              }
+            }}
+            className="w-full"
+          >
+            {hinglish.ownerSettings.assignBtn}
+          </SecondaryButton>
+        </div>
       </Card>
 
       <SecondaryButton

@@ -464,6 +464,65 @@ export interface TrainerMemberDetailOut {
   diet: TrainerDietPlanOut;
 }
 
+export interface WeekBarOut {
+  label: string;
+  date_ist: string;
+  count: number;
+  is_today: boolean;
+  is_weekly_off: boolean;
+}
+
+export interface OwnerDailyReportOut {
+  date_ist: string;
+  date_display: string;
+  total_fees_paise: number;
+  total_fees_display: string;
+  cash_paise: number;
+  cash_display: string;
+  upi_paise: number;
+  upi_display: string;
+  pending_paise: number;
+  pending_display: string;
+  aaj_aaye: number;
+  naye_member: number;
+  renewals: number;
+  week_bars: WeekBarOut[];
+  trend_caption: string;
+}
+
+export interface GayabMemberOut {
+  member_id: string;
+  member_number: number;
+  full_name: string;
+  phone_e164: string;
+  phone_masked: string;
+  plan_name: string;
+  end_date: string;
+  last_visit_date: string | null;
+  days_absent: number;
+  last_visit_label: string;
+  pill_label: string;
+  contacted_today: boolean;
+  whatsapp_opt_in: boolean;
+}
+
+export interface GayabListOut {
+  count: number;
+  default_message: string;
+  items: GayabMemberOut[];
+}
+
+export interface GayabSendOut {
+  logged_count: number;
+  items: {
+    member_id: string;
+    member_name: string;
+    phone_masked: string;
+    whatsapp_url: string | null;
+    already_contacted_today: boolean;
+  }[];
+}
+
 export class ApiError extends Error {
   status: number;
   constructor(status: number, message: string) {
@@ -674,5 +733,17 @@ export const api = {
     request<TrainerDietPlanOut>(`/api/v1/trainer/members/${memberId}/diet/send`, {
       method: 'POST',
       body: JSON.stringify(payload),
+    }),
+  getOwnerDailyReport: () => request<OwnerDailyReportOut>('/api/v1/owner/report/today'),
+  getGayabMembers: () => request<GayabListOut>('/api/v1/owner/members/gayab'),
+  sendGayabOutreach: (message: string, memberIds?: string[]) =>
+    request<GayabSendOut>('/api/v1/owner/gayab/send', {
+      method: 'POST',
+      body: JSON.stringify({ message, member_ids: memberIds }),
+    }),
+  assignTrainer: (trainerUserId: string, memberId: string) =>
+    request<TrainerAssignment>('/api/v1/owner/settings/trainer-assignments', {
+      method: 'POST',
+      body: JSON.stringify({ trainer_user_id: trainerUserId, member_id: memberId }),
     }),
 };

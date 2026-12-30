@@ -29,6 +29,7 @@ import {
 import { OwnerSettingsScreen } from '../pages/owner/OwnerSettingsScreen';
 import { OwnerMembersScreen } from '../pages/owner/OwnerMembersScreen';
 import { OwnerFeesScreen } from '../pages/owner/OwnerFeesScreen';
+import { RozKiReportScreen } from '../pages/owner/RozKiReportScreen';
 import { AajAttendanceScreen } from '../pages/reception/AajAttendanceScreen';
 import { FeesEntryScreen } from '../pages/reception/FeesEntryScreen';
 import { RenewalListScreen } from '../pages/reception/RenewalListScreen';
@@ -195,6 +196,14 @@ export function RoleShell({
     }
 
     if (user.active_role === 'owner') {
+      if (safeTab === 'report') {
+        return (
+          <RozKiReportScreen
+            onOpenFees={() => handleSelectTab('fees')}
+            onSubtitleData={setDynamicSubtitle}
+          />
+        );
+      }
       if (safeTab === 'settings') {
         return <OwnerSettingsScreen onGymUpdated={onGymUpdated} onLogout={onLogout} />;
       }

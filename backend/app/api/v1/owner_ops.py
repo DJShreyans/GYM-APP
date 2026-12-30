@@ -14,11 +14,22 @@ from app.schemas.phase2 import (
     OwnerFeesLedgerOut,
     OwnerMemberRowOut,
 )
+from app.schemas.phase5 import (
+    GayabListOut,
+    GayabSendIn,
+    GayabSendOut,
+    OwnerDailyReportOut,
+)
 from app.services.phase2 import (
     commit_csv_import,
     get_owner_fees_ledger,
     get_owner_members_list,
     preview_csv_import,
+)
+from app.services.phase5 import (
+    get_gayab_members,
+    get_owner_daily_report,
+    send_gayab_outreach,
 )
 
 router = APIRouter(prefix="/api/v1/owner", tags=["owner-ops"])
@@ -65,3 +76,30 @@ def owner_csv_commit(
 ) -> CsvCommitOut:
     gym = _get_gym(db, ctx.gym_id)
     return commit_csv_import(db, gym, body.csv_text, ctx.user.id)
+
+
+@router.get("/report/today", response_model=OwnerDailyReportOut)
+def owner_report_today(
+    ctx: AuthContext = Depends(require_roles("owner")),
+    db: Session = Depends(get_db),
+) -> OwnerDailyReportOut:
+    gym = _get_gym(db, ctx.gym_id)
+    return get_owner_daily_report(db, gym)
+
+
+@router.get("/members/gayab", response_model=GayabListOut)
+def owner_gayab_members(
+    ctx: AuthContext = Depends(require_roles("owner")),
+    db: Session = Depends(get_db),
+) -> GayabListOut:
+    return get_gayab_members(db, ctx.gym_id)
+
+
+@router.post("/gayab/send", response_model=GayabSendOut)
+def owner_gayab_send(
+    body: GayabSendIn,
+    ctx: AuthContext = Depends(require_roles("owner")),
+    db: Session = Depends(get_db),
+) -> GayabSendOut:
+    gym = _get_gym(db, ctx.gym_id)
+    return send_gayab_outreach(db, gym, ctx.user.id, body.message, body.member_ids)

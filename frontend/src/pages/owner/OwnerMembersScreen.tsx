@@ -1,6 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
-import { FileSpreadsheet, Search, UploadCloud } from 'lucide-react';
-import { api, ApiError, CsvCommitOut, CsvPreviewOut, OwnerMemberRow } from '../../api/client';
+import { FileSpreadsheet, Search, Send, UploadCloud } from 'lucide-react';
+import {
+  api,
+  ApiError,
+  CsvCommitOut,
+  CsvPreviewOut,
+  GayabListOut,
+  GayabMemberOut,
+  OwnerMemberRow,
+} from '../../api/client';
 import { hinglish } from '../../locales/hinglish';
 import {
   Card,
@@ -18,16 +26,68 @@ Ritu Kapoor,9822223301,3 Mahine,2026-12-01,,3999,0,501
 Deepak Yadav,9822223302,1 Mahina,2026-12-15,,500,1000,502`;
 
 export function OwnerMembersScreen() {
-  const [subTab, setSubTab] = useState<'all' | 'import'>('all');
+  const [subTab, setSubTab] = useState<'all' | 'gayab' | 'import'>('all');
   const [query, setQuery] = useState('');
   const [members, setMembers] = useState<OwnerMemberRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const [gayab, setGayab] = useState<GayabListOut | null>(null);
+  const [gayabMsg, setGayabMsg] = useState('');
+  const [gayabLoading, setGayabLoading] = useState(false);
+  const [gayabQueue, setGayabQueue] = useState<{ member_name: string; whatsapp_url: string | null }[]>([]);
+  const [gayabQueueIdx, setGayabQueueIdx] = useState(0);
+
   const [csvText, setCsvText] = useState('');
   const [preview, setPreview] = useState<CsvPreviewOut | null>(null);
   const [commitResult, setCommitResult] = useState<CsvCommitOut | null>(null);
   const [csvBusy, setCsvBusy] = useState(false);
+
+  const loadGayab = useCallback(async () => {
+    setGayabLoading(true);
+    setError(null);
+    try {
+      const res = await api.getGayabMembers();
+      setGayab(res);
+      setGayabMsg((prev) => prev || res.default_message);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : hinglish.common.errorDefault);
+    } finally {
+      setGayabLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (subTab === 'gayab') {
+      loadGayab();
+    }
+  }, [subTab, loadGayab]);
+
+  const handleSendGayab = async (target?: GayabMemberOut) => {
+    if (!gayabMsg.trim()) return;
+    setError(null);
+    try {
+      const res = await api.sendGayabOutreach(
+        gayabMsg,
+        target ? [target.member_id] : undefined,
+      );
+      if (target) {
+        const first = res.items[0];
+        if (first?.whatsapp_url) {
+          window.open(first.whatsapp_url, '_blank', 'noopener,noreferrer');
+        }
+      } else {
+        const queue = res.items.filter((i) => !i.already_contacted_today);
+        if (queue.length > 0) {
+          setGayabQueue(queue);
+          setGayabQueueIdx(0);
+        }
+      }
+      await loadGayab();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : hinglish.common.errorDefault);
+    }
+  };
 
   const loadMembers = useCallback(async (q: string) => {
     setLoading(true);
@@ -94,7 +154,7 @@ export function OwnerMembersScreen() {
 
   return (
     <div className="px-4 pb-24 space-y-4">
-      <div className="grid grid-cols-2 gap-2 rounded-card bg-surface p-1 border border-white/[0.08]">
+      <div className="grid grid-cols-3 gap-1.5 rounded-card bg-surface p-1 border border-white/[0.08]">
         <button
           type="button"
           onClick={() => setSubTab('all')}
@@ -106,6 +166,16 @@ export function OwnerMembersScreen() {
         </button>
         <button
           type="button"
+          onClick={() => setSubTab('gayab')}
+          className={`min-h-[44px] rounded-[10px] text-xs font-bold transition ${
+            subTab === 'gayab' ? 'bg-danger text-white' : 'text-muted'
+          }`}
+        >
+          {hinglish.ownerOps.membersTabGayab}
+          {gayab ? ` (${gayab.count})` : ''}
+        </button>
+        <button
+          type="button"
           onClick={() => setSubTab('import')}
           className={`min-h-[44px] rounded-[10px] text-xs font-bold transition ${
             subTab === 'import' ? 'bg-accent text-on-accent' : 'text-muted'
@@ -114,6 +184,112 @@ export function OwnerMembersScreen() {
           {hinglish.ownerOps.membersTabImport}
         </button>
       </div>
+
+      {subTab === 'gayab' && (
+        <div className="space-y-4">
+          {gayabLoading && !gayab ? (
+            <LoadingState />
+          ) : error && !gayab ? (
+            <ErrorState message={error} onRetry={loadGayab} />
+          ) : gayab ? (
+            <>
+              <Card className="space-y-3 border-danger/30">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-extrabold text-danger">
+                    {hinglish.ownerOps.gayabHeaderPrefix} {gayab.count}
+                  </span>
+                </div>
+                <div>
+                  <label className="block text-[11px] text-muted mb-1">
+                    {hinglish.ownerOps.gayabMessageLabel}
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={gayabMsg}
+                    onChange={(e) => setGayabMsg(e.target.value)}
+                    className="w-full rounded-card bg-surface-2 border border-white/10 p-2.5 text-xs text-text outline-none"
+                  />
+                </div>
+                {gayab.items.some((i) => !i.contacted_today) && (
+                  <PrimaryButton type="button" onClick={() => handleSendGayab()}>
+                    <span className="flex items-center justify-center gap-2">
+                      <Send className="h-4 w-4" />
+                      {hinglish.ownerOps.gayabSendAllBtn}
+                    </span>
+                  </PrimaryButton>
+                )}
+              </Card>
+
+              {gayabQueue[gayabQueueIdx] && (
+                <Card className="border-accent/40 space-y-2.5">
+                  <p className="text-xs font-bold text-accent">
+                    Queue ({gayabQueueIdx + 1}/{gayabQueue.length}):{' '}
+                    {gayabQueue[gayabQueueIdx].member_name}
+                  </p>
+                  <div className="flex gap-2">
+                    <PrimaryButton
+                      type="button"
+                      className="flex-1"
+                      onClick={() => {
+                        const url = gayabQueue[gayabQueueIdx].whatsapp_url;
+                        if (url) window.open(url, '_blank', 'noopener,noreferrer');
+                        if (gayabQueueIdx + 1 < gayabQueue.length) {
+                          setGayabQueueIdx((i) => i + 1);
+                        } else {
+                          setGayabQueue([]);
+                          setGayabQueueIdx(0);
+                        }
+                      }}
+                    >
+                      {hinglish.receptionRenewal.openWhatsappCta}
+                    </PrimaryButton>
+                    <SecondaryButton type="button" onClick={() => setGayabQueue([])}>
+                      {hinglish.receptionRenewal.closeQueue}
+                    </SecondaryButton>
+                  </div>
+                </Card>
+              )}
+
+              {gayab.items.length === 0 ? (
+                <EmptyState message={hinglish.ownerOps.gayabEmpty} />
+              ) : (
+                <div className="space-y-2">
+                  {gayab.items.map((g) => (
+                    <div
+                      key={g.member_id}
+                      className="rounded-card bg-surface border border-white/[0.08] p-3.5 flex items-center justify-between gap-2"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-text">
+                          {g.full_name}{' '}
+                          <span className="text-xs font-normal text-muted">#{g.member_number}</span>
+                        </p>
+                        <p className="text-xs text-muted">{g.last_visit_label}</p>
+                      </div>
+                      <div className="flex flex-col items-end gap-1.5 shrink-0">
+                        <StatusPill label={g.pill_label} tone="danger" />
+                        {g.contacted_today ? (
+                          <span className="text-[11px] font-semibold text-success">
+                            {hinglish.ownerOps.gayabContactedToday}
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => handleSendGayab(g)}
+                            className="min-h-[32px] rounded-card bg-surface-2 border border-white/10 px-2.5 text-[11px] font-bold text-accent"
+                          >
+                            {hinglish.ownerOps.gayabSendOneBtn}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </>
+          ) : null}
+        </div>
+      )}
 
       {subTab === 'all' && (
         <>
