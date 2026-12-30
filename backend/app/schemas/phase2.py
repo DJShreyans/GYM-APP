@@ -3,6 +3,9 @@ from datetime import date, datetime
 from pydantic import BaseModel, Field
 
 
+from app.schemas.phase3 import ExpiredScanAlertOut
+
+
 class TodayAttendanceRowOut(BaseModel):
     id: uuid.UUID
     member_id: uuid.UUID
@@ -24,6 +27,7 @@ class TodayAttendanceOut(BaseModel):
     morning_count: int
     evening_count: int
     rows: list[TodayAttendanceRowOut]
+    expired_alerts: list[ExpiredScanAlertOut] = []
 
 
 class ManualAttendanceIn(BaseModel):

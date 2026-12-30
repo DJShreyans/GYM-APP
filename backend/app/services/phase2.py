@@ -196,6 +196,8 @@ def get_today_attendance(db: Session, gym: Gym, batch_filter: str | None = None,
             )
         )
 
+    from app.services.phase3 import get_today_expired_scan_alerts
+
     return TodayAttendanceOut(
         date_ist=today,
         date_display=today.strftime("%d %b %Y"),
@@ -204,6 +206,7 @@ def get_today_attendance(db: Session, gym: Gym, batch_filter: str | None = None,
         morning_count=morning_count,
         evening_count=evening_count,
         rows=rows,
+        expired_alerts=get_today_expired_scan_alerts(db, gym.id),
     )
 
 

@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError, GymPublic, UserSummary } from './api/client';
-import { ErrorState, LoadingState, OfflineBanner } from './components/ui';
+import { AppHeader, ErrorState, LoadingState, OfflineBanner } from './components/ui';
 import { RoleShell } from './components/RoleShell';
 import { LoginScreen } from './pages/auth/LoginScreen';
+import { OnlineJoiningScreen } from './pages/member/OnlineJoiningScreen';
 import { hinglish } from './locales/hinglish';
 
 export function App() {
@@ -11,6 +12,7 @@ export function App() {
   const [booting, setBooting] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [offline, setOffline] = useState(!navigator.onLine);
+  const [publicJoinOpen, setPublicJoinOpen] = useState(false);
 
   useEffect(() => {
     const onOnline = () => setOffline(false);
@@ -82,14 +84,38 @@ export function App() {
           </div>
         )}
 
-        {!booting && !error && gym && !user && (
+        {!booting && !error && gym && !user && !publicJoinOpen && (
           <>
             <OfflineBanner offline={offline} />
-            <LoginScreen gym={gym} onAuthenticated={setUser} />
+            <LoginScreen
+              gym={gym}
+              onAuthenticated={setUser}
+              onOpenJoin={() => setPublicJoinOpen(true)}
+            />
           </>
         )}
 
-        {!booting && !error && gym && user && (
+        {!booting && !error && gym && publicJoinOpen && (
+          <>
+            <OfflineBanner offline={offline} />
+            <AppHeader
+              gymName={gym.name}
+              roleLabel={hinglish.roles.member.label}
+              title={hinglish.memberJoin.title}
+              subtitle={hinglish.memberJoin.subtitle}
+              demoMode={gym.demo_mode}
+            />
+            <OnlineJoiningScreen
+              gym={gym}
+              user={user}
+              onAuthenticated={(u) => setUser(u)}
+              onCompleted={() => setPublicJoinOpen(false)}
+              onBackToLogin={() => setPublicJoinOpen(false)}
+            />
+          </>
+        )}
+
+        {!booting && !error && gym && user && !publicJoinOpen && (
           <RoleShell
             user={user}
             gym={gym}

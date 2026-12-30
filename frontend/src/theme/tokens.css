@@ -35,3 +35,24 @@ body {
 .accent-glow {
   box-shadow: 0 8px 28px -6px color-mix(in srgb, var(--accent) 45%, transparent);
 }
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .gate-qr-print-area,
+  .gate-qr-print-area * {
+    visibility: visible;
+  }
+  .gate-qr-print-area {
+    position: fixed;
+    inset: 0;
+    background: #ffffff !important;
+    color: #000000 !important;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 32px;
+  }
+}

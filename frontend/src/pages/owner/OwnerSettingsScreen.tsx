@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { QrCode, RefreshCw, LogOut, UserPlus } from 'lucide-react';
+import { Printer, QrCode, RefreshCw, LogOut, UserPlus } from 'lucide-react';
 import { api, ApiError, RoleCode, SettingsBundle } from '../../api/client';
 import { hinglish } from '../../locales/hinglish';
 import {
@@ -254,24 +254,36 @@ export function OwnerSettingsScreen({
           <StatusPill label="Gate" tone="accent" />
         </div>
         <p className="text-xs text-muted">{hinglish.ownerSettings.qrHint}</p>
-        <div className="flex justify-center rounded-card bg-white p-4">
+        <div className="gate-qr-print-area flex flex-col items-center rounded-card bg-white p-5 text-black">
+          <p className="text-sm font-extrabold uppercase tracking-widest mb-2">{bundle.gym.name}</p>
           <img
             src={bundle.gym.gate_qr_svg_data_url}
             alt="Gate QR Code"
-            className="h-44 w-44"
+            className="h-48 w-48"
           />
+          <p className="mt-2 text-xs font-bold">Gate par QR scan karein · Attendance apne aap</p>
         </div>
         <p className="text-center font-mono text-[11px] text-muted break-all">
           {bundle.gym.gate_qr_token}
         </p>
-        <SecondaryButton
-          type="button"
-          onClick={handleRotateQr}
-          className="w-full flex items-center justify-center gap-2"
-        >
-          <RefreshCw className="h-4 w-4" />
-          {hinglish.ownerSettings.rotateQr}
-        </SecondaryButton>
+        <div className="grid grid-cols-2 gap-2">
+          <SecondaryButton
+            type="button"
+            onClick={() => window.print()}
+            className="flex items-center justify-center gap-1.5 text-xs"
+          >
+            <Printer className="h-4 w-4" />
+            {hinglish.ownerSettings.printQr}
+          </SecondaryButton>
+          <SecondaryButton
+            type="button"
+            onClick={handleRotateQr}
+            className="flex items-center justify-center gap-1.5 text-xs"
+          >
+            <RefreshCw className="h-4 w-4" />
+            {hinglish.ownerSettings.rotateQr}
+          </SecondaryButton>
+        </div>
       </Card>
 
       {/* Plans & Prices */}

@@ -202,6 +202,28 @@ export function AajAttendanceScreen({
         </Card>
       )}
 
+      {/* Expired Member Gate Scan Alerts */}
+      {data.expired_alerts && data.expired_alerts.length > 0 && (
+        <Card className="border-danger/40 bg-danger/10 space-y-2">
+          <p className="text-xs font-bold uppercase tracking-wider text-danger">
+            {hinglish.receptionAaj.expiredAlertTitle} ({data.expired_alerts.length})
+          </p>
+          {data.expired_alerts.map((al) => (
+            <div
+              key={al.id}
+              className="flex items-center justify-between text-xs text-text bg-bg/50 rounded-card px-3 py-2"
+            >
+              <span className="font-semibold">
+                {al.member_name} #{al.member_number}
+              </span>
+              <span className="text-danger font-semibold">
+                {hinglish.receptionAaj.expiredAlertDetail} {al.time_display}
+              </span>
+            </div>
+          ))}
+        </Card>
+      )}
+
       {/* Filter Chips */}
       <div className="flex gap-2 overflow-x-auto pb-1">
         {(

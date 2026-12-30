@@ -109,6 +109,15 @@ export interface TodayAttendanceRow {
   has_personal_trainer: boolean;
 }
 
+export interface ExpiredScanAlert {
+  id: string;
+  member_id: string;
+  member_number: number;
+  member_name: string;
+  time_display: string;
+  scanned_at: string;
+}
+
 export interface TodayAttendanceOut {
   date_ist: string;
   date_display: string;
@@ -117,6 +126,7 @@ export interface TodayAttendanceOut {
   morning_count: number;
   evening_count: number;
   rows: TodayAttendanceRow[];
+  expired_alerts: ExpiredScanAlert[];
 }
 
 export interface MemberSearchItem {
@@ -245,6 +255,124 @@ export interface CsvCommitOut {
   imported_members: number;
   imported_memberships: number;
   skipped_rows: number;
+}
+
+export interface MemberMembershipSummary {
+  membership_id: string;
+  plan_name: string;
+  start_date: string;
+  end_date: string;
+  days_left: number;
+  status: 'active' | 'expiring_soon' | 'expired';
+  price_paise: number;
+  paid_paise: number;
+  pending_paise: number;
+  pending_display: string;
+}
+
+export interface MemberHomeOut {
+  member_id: string;
+  member_number: number;
+  full_name: string;
+  phone_e164: string;
+  goal: string | null;
+  has_active_plan: boolean;
+  active_membership: MemberMembershipSummary | null;
+  streak_days: number;
+  attended_today: boolean;
+  next_start_date: string;
+}
+
+export interface JoiningOrderOut {
+  order_id: string;
+  membership_id: string;
+  plan_name: string;
+  start_date: string;
+  end_date: string;
+  amount_paise: number;
+  amount_display: string;
+  provider: string;
+  status: string;
+}
+
+export interface JoiningOrderStatusOut {
+  order_id: string;
+  membership_id: string;
+  membership_status: 'pending_payment' | 'active' | 'payment_failed' | 'cancelled';
+  payment_recorded: boolean;
+  welcome_message: string | null;
+}
+
+export interface WeekDayBox {
+  label: string;
+  date_ist: string;
+  attended: boolean;
+  is_today: boolean;
+  is_weekly_off: boolean;
+}
+
+export interface StreakOut {
+  streak_days: number;
+  attended_today: boolean;
+  today_time_display: string | null;
+  today_batch: string | null;
+  week_boxes: WeekDayBox[];
+}
+
+export interface QrScanOut {
+  outcome: 'checked_in' | 'already_checked_in' | 'expired' | 'location_required' | 'out_of_range' | 'invalid_qr';
+  message: string;
+  time_display: string | null;
+  batch: string | null;
+  distance_meters: number | null;
+  streak: StreakOut;
+}
+
+export interface WorkoutItemOut {
+  id: string;
+  exercise_name: string;
+  sets: number;
+  reps: number | null;
+  duration_seconds: number | null;
+  prescription_display: string;
+  completed_today: boolean;
+  is_current: boolean;
+}
+
+export interface WorkoutTodayOut {
+  has_plan: boolean;
+  muscle_group: string | null;
+  trainer_name: string | null;
+  completed_count: number;
+  total_count: number;
+  items: WorkoutItemOut[];
+}
+
+export interface MemberProfileOut {
+  member_id: string;
+  member_number: number;
+  full_name: string;
+  phone_e164: string;
+  goal: string | null;
+  payments: {
+    id: string;
+    plan_name: string;
+    amount_paise: number;
+    amount_display: string;
+    mode: string;
+    is_reversal: boolean;
+    paid_date_ist: string;
+  }[];
+  diet: {
+    has_diet: boolean;
+    trainer_name: string | null;
+    target_kcal: number | null;
+    computed_kcal: number;
+    protein_g: number;
+    carbs_g: number;
+    fat_g: number;
+    meals: { slot: string; items_text: string; kcal: number }[];
+  };
 }
 
 export class ApiError extends Error {
@@ -388,4 +516,34 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ csv_text: csvText }),
     }),
+  getMemberHome: () => request<MemberHomeOut>('/api/v1/member/home'),
+  createJoiningOrder: (planId: string, fullName?: string) =>
+    request<JoiningOrderOut>('/api/v1/member/joining/orders', {
+      method: 'POST',
+      body: JSON.stringify({ plan_id: planId, full_name: fullName || undefined }),
+    }),
+  getJoiningOrderStatus: (orderId: string) =>
+    request<JoiningOrderStatusOut>(`/api/v1/member/joining/orders/${encodeURIComponent(orderId)}`),
+  simulateMockGateway: (orderId: string, outcome: 'paid' | 'failed' | 'cancelled') =>
+    request<{ status: string; membership_id: string }>('/api/v1/mock-gateway/simulate', {
+      method: 'POST',
+      body: JSON.stringify({ order_id: orderId, outcome }),
+    }),
+  scanGateQr: (payload: {
+    qr_token: string;
+    latitude?: number | null;
+    longitude?: number | null;
+    location_denied?: boolean;
+  }) =>
+    request<QrScanOut>('/api/v1/member/attendance/scan', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  getMemberStreak: () => request<StreakOut>('/api/v1/member/attendance/streak'),
+  getWorkoutToday: () => request<WorkoutTodayOut>('/api/v1/member/workout/today'),
+  toggleWorkoutItem: (itemId: string) =>
+    request<WorkoutTodayOut>(`/api/v1/member/workout/items/${itemId}/toggle`, {
+      method: 'POST',
+    }),
+  getMemberProfile: () => request<MemberProfileOut>('/api/v1/member/profile'),
 };

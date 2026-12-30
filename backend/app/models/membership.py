@@ -38,7 +38,8 @@ class Membership(Base, TimestampMixin):
     start_date: Mapped[date] = mapped_column(Date, nullable=False)
     end_date: Mapped[date] = mapped_column(Date, nullable=False)
     kind: Mapped[str] = mapped_column(String(16), nullable=False)  # 'new' | 'renewal'
-    status: Mapped[str] = mapped_column(String(24), nullable=False, default="active")  # pending_payment | active | expired | cancelled
+    status: Mapped[str] = mapped_column(String(24), nullable=False, default="active")  # pending_payment | active | expired | cancelled | payment_failed
+    gateway_order_id: Mapped[str | None] = mapped_column(String(120), nullable=True, unique=True)
     created_by_user_id: Mapped[uuid.UUID | None] = mapped_column(Uuid(as_uuid=True), ForeignKey("users.id"), nullable=True)
 
     payments: Mapped[list["Payment"]] = relationship(back_populates="membership")

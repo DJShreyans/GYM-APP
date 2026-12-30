@@ -25,6 +25,9 @@ class Settings(BaseSettings):
     cookie_name: str = "gym_session"
     cookie_secure: bool = False
 
+    payment_provider: str = "mock"
+    payment_webhook_secret: str = "dev-only-webhook-secret-change-in-prod"
+
     @property
     def cors_origins(self) -> list[str]:
         return [origin.strip() for origin in self.allowed_origins.split(",") if origin.strip()]

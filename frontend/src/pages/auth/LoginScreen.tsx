@@ -15,9 +15,11 @@ const DEMO_USERS = [
 export function LoginScreen({
   gym,
   onAuthenticated,
+  onOpenJoin,
 }: {
   gym: GymPublic;
   onAuthenticated: (user: UserSummary) => void;
+  onOpenJoin?: () => void;
 }) {
   const [step, setStep] = useState<'phone' | 'otp' | 'role'>('phone');
   const [phone, setPhone] = useState('');
@@ -144,6 +146,16 @@ export function LoginScreen({
                 {loading ? hinglish.login.sendingOtp : hinglish.login.sendOtp}
               </PrimaryButton>
             </form>
+
+            {onOpenJoin && (
+              <SecondaryButton
+                type="button"
+                onClick={onOpenJoin}
+                className="w-full text-xs text-accent border-accent/30"
+              >
+                {hinglish.login.newMemberJoinCta}
+              </SecondaryButton>
+            )}
 
             {gym.demo_mode && (
               <div className="pt-2 border-t border-white/[0.08] space-y-2">

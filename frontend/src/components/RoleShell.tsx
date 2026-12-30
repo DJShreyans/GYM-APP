@@ -33,6 +33,10 @@ import { AajAttendanceScreen } from '../pages/reception/AajAttendanceScreen';
 import { FeesEntryScreen } from '../pages/reception/FeesEntryScreen';
 import { RenewalListScreen } from '../pages/reception/RenewalListScreen';
 import { ReceptionMoreScreen } from '../pages/reception/ReceptionMoreScreen';
+import { MemberHomeScreen } from '../pages/member/MemberHomeScreen';
+import { QrAttendanceScreen } from '../pages/member/QrAttendanceScreen';
+import { WorkoutPlanScreen } from '../pages/member/WorkoutPlanScreen';
+import { MemberProfileScreen } from '../pages/member/MemberProfileScreen';
 
 export const ROLE_TABS: Record<RoleCode, NavTabItem[]> = {
   member: [
@@ -129,6 +133,28 @@ export function RoleShell({
   };
 
   const renderBody = () => {
+    if (user.active_role === 'member') {
+      if (safeTab === 'home') {
+        return (
+          <MemberHomeScreen
+            gym={gym}
+            user={user}
+            onGoToQr={() => handleSelectTab('qr')}
+            onSubtitleData={setDynamicSubtitle}
+          />
+        );
+      }
+      if (safeTab === 'workout') {
+        return <WorkoutPlanScreen onSubtitleData={setDynamicSubtitle} />;
+      }
+      if (safeTab === 'qr') {
+        return <QrAttendanceScreen />;
+      }
+      if (safeTab === 'profile') {
+        return <MemberProfileScreen onLogout={onLogout} />;
+      }
+    }
+
     if (user.active_role === 'owner') {
       if (safeTab === 'settings') {
         return <OwnerSettingsScreen onGymUpdated={onGymUpdated} onLogout={onLogout} />;
