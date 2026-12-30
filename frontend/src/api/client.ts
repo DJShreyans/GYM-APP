@@ -1,0 +1,391 @@
+export type RoleCode = 'member' | 'reception' | 'trainer' | 'owner';
+
+export interface RoleOption {
+  code: RoleCode;
+  label: string;
+}
+
+export interface PlanPublic {
+  id: string;
+  name: string;
+  duration_months: number;
+  price_paise: number;
+  price_display: string;
+  includes_text: string;
+  badge_text: string | null;
+  includes_diet_plan: boolean;
+  includes_trainer_support: boolean;
+  includes_qr_entry: boolean;
+  is_default_selected: boolean;
+}
+
+export interface GymPublic {
+  id: string;
+  name: string;
+  logo_url: string | null;
+  accent_color: string;
+  opening_time: string;
+  demo_mode: boolean;
+  plans: PlanPublic[];
+}
+
+export interface UserSummary {
+  id: string;
+  gym_id: string;
+  phone_e164: string;
+  full_name: string;
+  active_role: RoleCode;
+  active_role_label: string;
+  assigned_roles: RoleOption[];
+}
+
+export interface OtpRequestOut {
+  message: string;
+  expires_in_seconds: number;
+  resend_after_seconds: number;
+  demo_otp_hint?: string | null;
+}
+
+export interface OtpVerifyOut {
+  status: 'authenticated' | 'select_role';
+  user?: UserSummary | null;
+  role_selection_token?: string | null;
+  available_roles: RoleOption[];
+}
+
+export interface GymSettings {
+  id: string;
+  name: string;
+  logo_url: string | null;
+  accent_color: string;
+  opening_time: string;
+  weekly_off_weekday: number | null;
+  morning_cutoff_time: string;
+  latitude: number | null;
+  longitude: number | null;
+  checkin_radius_m: number;
+  gate_qr_token: string;
+  gate_qr_svg_data_url: string;
+}
+
+export interface PlanAdmin extends PlanPublic {
+  is_active: boolean;
+  sort_order: number;
+}
+
+export interface StaffMember {
+  id: string;
+  phone_e164: string;
+  full_name: string;
+  is_active: boolean;
+  roles: RoleOption[];
+}
+
+export interface TrainerAssignment {
+  member_id: string;
+  member_number: number;
+  member_name: string;
+  trainer_user_id: string | null;
+  trainer_name: string | null;
+}
+
+export interface SettingsBundle {
+  gym: GymSettings;
+  plans: PlanAdmin[];
+  staff: StaffMember[];
+  trainer_assignments: TrainerAssignment[];
+}
+
+export interface TodayAttendanceRow {
+  id: string;
+  member_id: string;
+  member_number: number;
+  member_name: string;
+  checked_in_at: string;
+  time_display: string;
+  batch: 'morning' | 'evening';
+  source: 'qr' | 'manual';
+  marked_by_name: string | null;
+  has_personal_trainer: boolean;
+}
+
+export interface TodayAttendanceOut {
+  date_ist: string;
+  date_display: string;
+  opening_time_display: string;
+  total_count: number;
+  morning_count: number;
+  evening_count: number;
+  rows: TodayAttendanceRow[];
+}
+
+export interface MemberSearchItem {
+  member_id: string;
+  member_number: number;
+  full_name: string;
+  phone_e164: string;
+  phone_masked: string;
+  goal: string | null;
+  has_personal_trainer: boolean;
+  status_code: 'active' | 'expiring_soon' | 'expired' | 'none';
+  status_label: string;
+  current_plan_name: string | null;
+  current_start_date: string | null;
+  current_end_date: string | null;
+  active_membership_id: string | null;
+  pending_paise: number;
+  pending_display: string;
+  next_start_date: string;
+}
+
+export interface PaymentRecord {
+  id: string;
+  membership_id: string;
+  member_id: string;
+  member_number: number;
+  member_name: string;
+  plan_name: string;
+  amount_paise: number;
+  amount_display: string;
+  mode: string;
+  upi_ref: string | null;
+  is_reversal: boolean;
+  reversed_payment_id: string | null;
+  reversal_reason: string | null;
+  already_reversed: boolean;
+  recorded_by_name: string | null;
+  paid_at: string;
+  paid_date_ist: string;
+  pending_paise: number;
+  pending_display: string;
+  whatsapp_receipt_url: string | null;
+  deduplicated: boolean;
+}
+
+export interface RenewalItem {
+  member_id: string;
+  member_number: number;
+  full_name: string;
+  phone_e164: string;
+  phone_masked: string;
+  membership_id: string;
+  plan_name: string;
+  end_date: string;
+  days_left: number;
+  pill_label: string;
+  pill_tone: 'danger' | 'warning' | 'warning_amber' | 'neutral';
+  reminded_today: boolean;
+  whatsapp_opt_in: boolean;
+}
+
+export interface RenewalListOut {
+  tab: 'upcoming' | 'lapsed';
+  upcoming_count: number;
+  lapsed_count: number;
+  items: RenewalItem[];
+}
+
+export interface ReminderSendOut {
+  member_id: string;
+  member_name: string;
+  sent: boolean;
+  already_reminded_today: boolean;
+  message_preview: string;
+  whatsapp_url: string | null;
+}
+
+export interface OwnerMemberRow {
+  member_id: string;
+  member_number: number;
+  full_name: string;
+  phone_e164: string;
+  goal: string | null;
+  status_label: string;
+  status_tone: 'success' | 'warning' | 'danger' | 'neutral';
+  plan_name: string | null;
+  end_date: string | null;
+  pending_paise: number;
+  pending_display: string;
+  trainer_name: string | null;
+}
+
+export interface OwnerFeesLedgerOut {
+  total_collected_paise: number;
+  total_collected_display: string;
+  total_pending_paise: number;
+  total_pending_display: string;
+  payments: PaymentRecord[];
+  pending_members: MemberSearchItem[];
+}
+
+export interface CsvPreviewRow {
+  row_number: number;
+  full_name: string;
+  phone_raw: string;
+  phone_e164: string | null;
+  member_number: number | null;
+  plan_name: string | null;
+  start_date: string | null;
+  end_date: string | null;
+  paid_paise: number;
+  pending_paise: number;
+  valid: boolean;
+  errors: string[];
+  warnings: string[];
+}
+
+export interface CsvPreviewOut {
+  total_rows: number;
+  valid_rows: number;
+  invalid_rows: number;
+  rows: CsvPreviewRow[];
+}
+
+export interface CsvCommitOut {
+  imported_members: number;
+  imported_memberships: number;
+  skipped_rows: number;
+}
+
+export class ApiError extends Error {
+  status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(path, {
+    credentials: 'include',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(init?.headers ?? {}),
+    },
+    ...init,
+  });
+
+  if (!res.ok) {
+    let message = `Request failed (${res.status})`;
+    try {
+      const data = await res.json();
+      if (typeof data?.detail === 'string') {
+        message = data.detail;
+      }
+    } catch {
+      // ignore non-json body
+    }
+    throw new ApiError(res.status, message);
+  }
+  return res.json() as Promise<T>;
+}
+
+export const api = {
+  getPublicGym: () => request<GymPublic>('/api/v1/public/gym'),
+  requestOtp: (phone: string, fullName?: string) =>
+    request<OtpRequestOut>('/api/v1/auth/otp/request', {
+      method: 'POST',
+      body: JSON.stringify({ phone, full_name: fullName || undefined }),
+    }),
+  verifyOtp: (phone: string, otp: string, fullName?: string) =>
+    request<OtpVerifyOut>('/api/v1/auth/otp/verify', {
+      method: 'POST',
+      body: JSON.stringify({ phone, otp, full_name: fullName || undefined }),
+    }),
+  selectRole: (roleSelectionToken: string, role: RoleCode) =>
+    request<OtpVerifyOut>('/api/v1/auth/select-role', {
+      method: 'POST',
+      body: JSON.stringify({ role_selection_token: roleSelectionToken, role }),
+    }),
+  logout: () => request<{ ok: boolean }>('/api/v1/auth/logout', { method: 'POST' }),
+  me: () => request<UserSummary>('/api/v1/auth/me'),
+  getOwnerSettings: () => request<SettingsBundle>('/api/v1/owner/settings'),
+  updateGymSettings: (payload: Record<string, unknown>) =>
+    request<GymSettings>('/api/v1/owner/settings/gym', {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+  rotateGateQr: () =>
+    request<GymSettings>('/api/v1/owner/settings/gate-qr/rotate', {
+      method: 'POST',
+    }),
+  updatePlan: (planId: string, payload: Record<string, unknown>) =>
+    request<PlanAdmin>(`/api/v1/owner/settings/plans/${planId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+  upsertStaff: (payload: { phone: string; full_name: string; roles: RoleCode[] }) =>
+    request<StaffMember>('/api/v1/owner/settings/staff', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  updateStaff: (userId: string, payload: Record<string, unknown>) =>
+    request<StaffMember>(`/api/v1/owner/settings/staff/${userId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+  getReceptionAttendanceToday: (params?: { batch?: 'morning' | 'evening'; trainerOnly?: boolean }) => {
+    const qs = new URLSearchParams();
+    if (params?.batch) qs.set('batch', params.batch);
+    if (params?.trainerOnly) qs.set('trainer_only', 'true');
+    const query = qs.toString();
+    return request<TodayAttendanceOut>(`/api/v1/reception/attendance/today${query ? `?${query}` : ''}`);
+  },
+  markManualAttendance: (memberId: string) =>
+    request<{ already_marked: boolean; record: TodayAttendanceRow }>('/api/v1/reception/attendance/manual', {
+      method: 'POST',
+      body: JSON.stringify({ member_id: memberId }),
+    }),
+  searchMembers: (q: string) =>
+    request<MemberSearchItem[]>(`/api/v1/reception/members/search?q=${encodeURIComponent(q)}`),
+  createWalkInMember: (payload: {
+    full_name: string;
+    phone: string;
+    goal?: string | null;
+    has_personal_trainer?: boolean;
+    whatsapp_opt_in?: boolean;
+  }) =>
+    request<MemberSearchItem>('/api/v1/reception/members', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  recordFeePayment: (payload: {
+    member_id: string;
+    plan_id?: string | null;
+    membership_id?: string | null;
+    amount_paise: number;
+    mode: 'cash' | 'upi_counter';
+    upi_confirmed: boolean;
+    upi_ref?: string;
+    idempotency_key: string;
+  }) =>
+    request<PaymentRecord>('/api/v1/reception/payments', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  getRecentPayments: () => request<PaymentRecord[]>('/api/v1/reception/payments/recent'),
+  reversePayment: (paymentId: string, reason: string) =>
+    request<PaymentRecord>(`/api/v1/reception/payments/${paymentId}/reverse`, {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
+    }),
+  getRenewals: (tab: 'upcoming' | 'lapsed') =>
+    request<RenewalListOut>(`/api/v1/reception/renewals?tab=${tab}`),
+  sendRenewalReminder: (memberId: string) =>
+    request<ReminderSendOut>(`/api/v1/reception/renewals/${memberId}/remind`, {
+      method: 'POST',
+    }),
+  getOwnerMembers: (q: string) =>
+    request<OwnerMemberRow[]>(`/api/v1/owner/members?q=${encodeURIComponent(q)}`),
+  getOwnerFeesLedger: () => request<OwnerFeesLedgerOut>('/api/v1/owner/fees'),
+  previewCsvImport: (csvText: string) =>
+    request<CsvPreviewOut>('/api/v1/owner/import/csv/preview', {
+      method: 'POST',
+      body: JSON.stringify({ csv_text: csvText }),
+    }),
+  commitCsvImport: (csvText: string) =>
+    request<CsvCommitOut>('/api/v1/owner/import/csv/commit', {
+      method: 'POST',
+      body: JSON.stringify({ csv_text: csvText }),
+    }),
+};

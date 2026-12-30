@@ -1,0 +1,38 @@
+from functools import lru_cache
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    app_env: str = "development"
+    demo_mode: bool = True
+    secret_key: str = "dev-only-insecure-secret-change-in-prod"
+    database_url: str = "postgresql+psycopg://postgres:postgres@localhost:5432/aapka_gym"
+    allowed_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+
+    otp_expiry_minutes: int = 5
+    otp_max_attempts: int = 5
+    otp_resend_cooldown_seconds: int = 30
+    otp_rate_limit_window_seconds: int = 300
+    otp_rate_limit_max_requests: int = 10
+
+    session_expire_hours: int = 168
+    cookie_name: str = "gym_session"
+    cookie_secure: bool = False
+
+    @property
+    def cors_origins(self) -> list[str]:
+        return [origin.strip() for origin in self.allowed_origins.split(",") if origin.strip()]
+
+
+@lru_cache
+def get_settings() -> Settings:
+    settings = Settings()
+    if settings.app_env == "production" and settings.secret_key == "dev-only-insecure-secret-change-in-prod":
+        raise RuntimeError("SECRET_KEY must be set in production")
+    return settings
