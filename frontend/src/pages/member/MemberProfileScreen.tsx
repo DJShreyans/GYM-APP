@@ -56,7 +56,13 @@ export function MemberProfileScreen({ onLogout }: { onLogout: () => void }) {
             {hinglish.memberProfile.dietTitle}
           </h2>
           {profile.diet.has_diet && (
-            <StatusPill label={`${profile.diet.computed_kcal} kcal`} tone="accent" />
+            <div className="flex items-center gap-1.5">
+              <StatusPill label={`${profile.diet.computed_kcal} kcal`} tone="accent" />
+              {profile.diet.target_kcal != null &&
+                profile.diet.target_kcal !== profile.diet.computed_kcal && (
+                  <StatusPill label={`Target ${profile.diet.target_kcal}`} tone="info" />
+                )}
+            </div>
           )}
         </div>
 

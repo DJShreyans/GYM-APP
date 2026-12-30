@@ -9,6 +9,7 @@ from app.api.v1.owner import router as owner_settings_router
 from app.api.v1.owner_ops import router as owner_ops_router
 from app.api.v1.reception import router as reception_router
 from app.api.v1.role_stubs import router as role_stubs_router
+from app.api.v1.trainer import router as trainer_router
 from app.api.v1.webhooks import router as webhooks_router
 from app.core.config import get_settings
 from app.db.seed import ensure_base_gym_and_roles, seed_demo_data
@@ -49,6 +50,7 @@ def create_app(enable_lifespan_seed: bool = True) -> FastAPI:
     app.include_router(owner_ops_router)
     app.include_router(reception_router)
     app.include_router(role_stubs_router)
+    app.include_router(trainer_router)
     app.include_router(webhooks_router)
 
     @app.get("/health")

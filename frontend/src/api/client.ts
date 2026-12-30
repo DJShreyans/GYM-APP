@@ -375,6 +375,95 @@ export interface MemberProfileOut {
   };
 }
 
+export interface TrainerWeekBox {
+  label: string;
+  date_ist: string;
+  attended: boolean;
+}
+
+export interface TrainerMemberListItem {
+  id: string;
+  member_number: number;
+  full_name: string;
+  goal: string | null;
+  goal_label: string;
+  attended_today: boolean;
+  week_boxes: TrainerWeekBox[];
+  latest_weight_kg: number | null;
+  weight_delta_kg: number | null;
+  weight_delta_display: string | null;
+  weight_delta_tone: 'success' | 'warning' | 'danger' | 'info' | 'neutral';
+}
+
+export interface TrainerMembersOut {
+  assigned_count: number;
+  attended_today_count: number;
+  members: TrainerMemberListItem[];
+}
+
+export interface WeightLogOut {
+  id: string;
+  weight_kg: number;
+  recorded_at: string;
+  date_display: string;
+}
+
+export interface ExerciseOut {
+  id: string;
+  name: string;
+  muscle_group: string;
+  default_unit: 'reps' | 'seconds';
+}
+
+export interface TrainerWorkoutItemOut {
+  id: string;
+  exercise_name: string;
+  sets: number;
+  reps: number | null;
+  duration_seconds: number | null;
+  prescription_display: string;
+}
+
+export interface TrainerWorkoutPlanOut {
+  has_plan: boolean;
+  muscle_group: string | null;
+  items: TrainerWorkoutItemOut[];
+}
+
+export interface TrainerMealOut {
+  slot: 'breakfast' | 'lunch' | 'snack' | 'dinner';
+  items_text: string;
+  kcal: number;
+}
+
+export interface TrainerDietPlanOut {
+  has_diet: boolean;
+  target_kcal: number | null;
+  computed_kcal: number;
+  protein_g: number;
+  carbs_g: number;
+  fat_g: number;
+  sent_to_member_at: string | null;
+  meals: TrainerMealOut[];
+}
+
+export interface TrainerMemberDetailOut {
+  id: string;
+  member_number: number;
+  full_name: string;
+  goal: string | null;
+  goal_label: string;
+  attended_today: boolean;
+  week_boxes: TrainerWeekBox[];
+  latest_weight_kg: number | null;
+  weight_delta_kg: number | null;
+  weight_delta_display: string | null;
+  weight_delta_tone: 'success' | 'warning' | 'danger' | 'info' | 'neutral';
+  weight_logs: WeightLogOut[];
+  workout: TrainerWorkoutPlanOut;
+  diet: TrainerDietPlanOut;
+}
+
 export class ApiError extends Error {
   status: number;
   constructor(status: number, message: string) {
@@ -546,4 +635,44 @@ export const api = {
       method: 'POST',
     }),
   getMemberProfile: () => request<MemberProfileOut>('/api/v1/member/profile'),
+  getTrainerMembers: () => request<TrainerMembersOut>('/api/v1/trainer/members'),
+  getTrainerMemberDetail: (memberId: string) =>
+    request<TrainerMemberDetailOut>(`/api/v1/trainer/members/${memberId}`),
+  addMemberWeight: (memberId: string, weightKg: number) =>
+    request<WeightLogOut>(`/api/v1/trainer/members/${memberId}/weights`, {
+      method: 'POST',
+      body: JSON.stringify({ weight_kg: weightKg }),
+    }),
+  getTrainerExercises: () => request<ExerciseOut[]>('/api/v1/trainer/exercises'),
+  saveMemberWorkout: (
+    memberId: string,
+    payload: {
+      muscle_group: string;
+      items: {
+        exercise_id?: string | null;
+        exercise_name: string;
+        sets: number;
+        reps?: number | null;
+        duration_seconds?: number | null;
+      }[];
+    },
+  ) =>
+    request<TrainerWorkoutPlanOut>(`/api/v1/trainer/members/${memberId}/workout`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+  sendMemberDiet: (
+    memberId: string,
+    payload: {
+      target_kcal?: number | null;
+      protein_g: number;
+      carbs_g: number;
+      fat_g: number;
+      meals: { slot: string; items_text: string; kcal: number }[];
+    },
+  ) =>
+    request<TrainerDietPlanOut>(`/api/v1/trainer/members/${memberId}/diet/send`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
 };

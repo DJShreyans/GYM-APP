@@ -37,6 +37,10 @@ import { MemberHomeScreen } from '../pages/member/MemberHomeScreen';
 import { QrAttendanceScreen } from '../pages/member/QrAttendanceScreen';
 import { WorkoutPlanScreen } from '../pages/member/WorkoutPlanScreen';
 import { MemberProfileScreen } from '../pages/member/MemberProfileScreen';
+import { ApneMembersScreen } from '../pages/trainer/ApneMembersScreen';
+import { TrainerPlansScreen } from '../pages/trainer/TrainerPlansScreen';
+import { TrainerDietScreen } from '../pages/trainer/TrainerDietScreen';
+import { TrainerProfileScreen } from '../pages/trainer/TrainerProfileScreen';
 
 export const ROLE_TABS: Record<RoleCode, NavTabItem[]> = {
   member: [
@@ -123,6 +127,7 @@ export function RoleShell({
   const [activeTab, setActiveTab] = useState<string>(tabs[0].id);
   const [dynamicSubtitle, setDynamicSubtitle] = useState<string | null>(null);
   const [feesInitialMemberId, setFeesInitialMemberId] = useState<string | null>(null);
+  const [trainerTargetMemberId, setTrainerTargetMemberId] = useState<string | null>(null);
 
   const safeTab = tabs.some((t) => t.id === activeTab) ? activeTab : tabs[0].id;
   const meta = getTabMeta(user.active_role, safeTab);
@@ -152,6 +157,40 @@ export function RoleShell({
       }
       if (safeTab === 'profile') {
         return <MemberProfileScreen onLogout={onLogout} />;
+      }
+    }
+
+    if (user.active_role === 'trainer') {
+      if (safeTab === 'members') {
+        return (
+          <ApneMembersScreen
+            onOpenPlansForMember={(id) => {
+              setTrainerTargetMemberId(id);
+              setDynamicSubtitle(null);
+              setActiveTab('plans');
+            }}
+            onOpenDietForMember={(id) => {
+              setTrainerTargetMemberId(id);
+              setDynamicSubtitle(null);
+              setActiveTab('diet');
+            }}
+            onSubtitleData={setDynamicSubtitle}
+          />
+        );
+      }
+      if (safeTab === 'plans') {
+        return <TrainerPlansScreen initialMemberId={trainerTargetMemberId} />;
+      }
+      if (safeTab === 'diet') {
+        return (
+          <TrainerDietScreen
+            initialMemberId={trainerTargetMemberId}
+            onSubtitleData={setDynamicSubtitle}
+          />
+        );
+      }
+      if (safeTab === 'profile') {
+        return <TrainerProfileScreen user={user} onLogout={onLogout} />;
       }
     }
 
