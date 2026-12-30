@@ -1,18 +1,47 @@
-# Python
+# Environment & secrets
+.env
+.env.*
+!.env.example
+!backend/.env.example
+backend/.env
+frontend/.env
+
+# Python & virtual environments
 __pycache__/
 *.py[cod]
 .pytest_cache/
+.venv/
+venv/
+env/
 backend/.venv/
-backend/.env
-.env
 
-# Node / Frontend
+# Node & build output
+node_modules/
 frontend/node_modules/
+dist/
+build/
 frontend/dist/
 frontend/.vite/
 *.tsbuildinfo
 
+# Databases & backups
+*.db
+*.sqlite
+*.sqlite3
+*.dump
+*.sql
+*.json.gz
+*.sha256
+backups/
+
+# Logs
+*.log
+logs/
+
+# CSV imports & PDFs
+*.csv
+*.pdf
+
 # OS / Editor
 .DS_Store
 Thumbs.db
-backups/
