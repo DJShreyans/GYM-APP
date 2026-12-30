@@ -37,7 +37,7 @@ def normalize_indian_phone(raw_phone: str) -> str:
         cleaned = "+91" + cleaned
     if not PHONE_REGEX.match(cleaned):
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="Valid 10-digit Indian mobile number (+91) daalein.",
         )
     return cleaned

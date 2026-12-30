@@ -36,7 +36,7 @@ def simulate_mock_gateway_callback(
     settings: Settings = Depends(get_settings),
 ) -> dict[str, str]:
     """Dev-only mock payment gateway simulator that signs and dispatches a real webhook."""
-    if settings.app_env == "production" or settings.payment_provider != "mock":
+    if settings.app_env == "production" or not settings.demo_mode or settings.payment_provider != "mock":
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not available")
 
     ms = db.scalar(select(Membership).where(Membership.gateway_order_id == body.order_id))

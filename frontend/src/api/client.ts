@@ -746,4 +746,5 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ trainer_user_id: trainerUserId, member_id: memberId }),
     }),
+  exportAllData: () => request<Record<string, unknown>>('/api/v1/owner/export'),
 };

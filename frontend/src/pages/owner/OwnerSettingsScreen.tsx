@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Printer, QrCode, RefreshCw, LogOut, UserPlus } from 'lucide-react';
+import { Download, Printer, QrCode, RefreshCw, LogOut, UserPlus } from 'lucide-react';
 import { api, ApiError, RoleCode, SettingsBundle } from '../../api/client';
 import { hinglish } from '../../locales/hinglish';
 import {
@@ -491,6 +491,34 @@ export function OwnerSettingsScreen({
             {hinglish.ownerSettings.assignBtn}
           </SecondaryButton>
         </div>
+      </Card>
+
+      {/* Data Export */}
+      <Card className="space-y-2.5">
+        <h2 className="text-sm font-bold text-text">{hinglish.ownerSettings.exportSection}</h2>
+        <p className="text-xs text-muted">{hinglish.ownerSettings.exportHint}</p>
+        <SecondaryButton
+          type="button"
+          onClick={async () => {
+            setError(null);
+            try {
+              const dump = await api.exportAllData();
+              const blob = new Blob([JSON.stringify(dump, null, 2)], { type: 'application/json' });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement('a');
+              a.href = url;
+              a.download = `aapka-gym-export-${new Date().toISOString().slice(0, 10)}.json`;
+              a.click();
+              URL.revokeObjectURL(url);
+            } catch (err) {
+              setError(err instanceof ApiError ? err.message : hinglish.common.errorDefault);
+            }
+          }}
+          className="w-full flex items-center justify-center gap-2 text-xs"
+        >
+          <Download className="h-4 w-4 text-accent" />
+          {hinglish.ownerSettings.exportBtn}
+        </SecondaryButton>
       </Card>
 
       <SecondaryButton

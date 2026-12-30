@@ -218,6 +218,9 @@ export const hinglish = {
     selectMemberLabel: 'Member chuno',
     selectTrainerLabel: 'Trainer chuno',
     assignBtn: 'Assign karein',
+    exportSection: 'Full Data Export',
+    exportHint: 'Members, fees, attendance aur logs ki JSON copy download karein.',
+    exportBtn: 'Poora data download karein (JSON)',
   },
   receptionAaj: {
     title: 'Aaj ki Attendance',

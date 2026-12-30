@@ -36,6 +36,11 @@ class Settings(BaseSettings):
 @lru_cache
 def get_settings() -> Settings:
     settings = Settings()
-    if settings.app_env == "production" and settings.secret_key == "dev-only-insecure-secret-change-in-prod":
-        raise RuntimeError("SECRET_KEY must be set in production")
+    if settings.app_env == "production":
+        if settings.secret_key == "dev-only-insecure-secret-change-in-prod" or len(settings.secret_key) < 32:
+            raise RuntimeError("A strong SECRET_KEY (>=32 chars) must be set in production")
+        if settings.payment_webhook_secret == "dev-only-webhook-secret-change-in-prod":
+            raise RuntimeError("PAYMENT_WEBHOOK_SECRET must be set in production")
+        if not settings.cookie_secure:
+            raise RuntimeError("COOKIE_SECURE must be true in production")
     return settings
